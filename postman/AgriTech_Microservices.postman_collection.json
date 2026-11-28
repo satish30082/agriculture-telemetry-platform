@@ -1,0 +1,318 @@
+{
+  "info": {
+    "_postman_id": "a6b7b65b-9901-4a7e-8a11-112233445566",
+    "name": "AgriTech Microservices Platform",
+    "description": "End-to-end verification collection for the AgriTech Spring Boot Microservices Platform via API Gateway (port 8080).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Register Farmer",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.environment.get('useUniqueEmail') !== 'false') {",
+              "    const uniqueEmail = 'farmer.' + Date.now() + '@agritech.test';",
+              "    pm.environment.set('farmerEmail', uniqueEmail);",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Farmer registered with verified=false and 6-digit OTP', function () {",
+              "    pm.expect(json.verified).to.eql(false);",
+              "    pm.expect(json.otpCode).to.match(/^\\d{6}$/);",
+              "});",
+              "pm.environment.set('userId', json.userId);",
+              "pm.environment.set('otpCode', json.otpCode);",
+              "pm.environment.set('farmerEmail', json.email);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"fullName\": \"Rajesh Kulkarni\",\n  \"email\": \"{{farmerEmail}}\",\n  \"password\": \"Farmer@123\",\n  \"phone\": \"+91-9822001122\",\n  \"farmName\": \"Sahyadri Smart Farms\",\n  \"location\": \"Nashik, Maharashtra\",\n  \"role\": \"FARMER\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/register",
+          "host": [ "{{baseUrl}}" ],
+          "path": [ "api", "auth", "register" ]
+        }
+      }
+    },
+    {
+      "name": "2. Verify Email OTP",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Email is now verified', function () {",
+              "    pm.expect(json.verified).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{farmerEmail}}\",\n  \"otp\": \"{{otpCode}}\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/verify-email",
+          "host": [ "{{baseUrl}}" ],
+          "path": [ "api", "auth", "verify-email" ]
+        }
+      }
+    },
+    {
+      "name": "3. Login & Auto-Save JWT Token",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('JWT token returned for verified farmer', function () {",
+              "    pm.expect(json.token).to.be.a('string').and.not.empty;",
+              "    pm.expect(json.verified).to.eql(true);",
+              "});",
+              "pm.environment.set('jwtToken', json.token);",
+              "pm.environment.set('userId', json.userId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{farmerEmail}}\",\n  \"password\": \"Farmer@123\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/login",
+          "host": [ "{{baseUrl}}" ],
+          "path": [ "api", "auth", "login" ]
+        }
+      }
+    },
+    {
+      "name": "4. Create Crop",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Crop saved with ID', function () {",
+              "    pm.expect(json.id).to.be.a('number');",
+              "    pm.expect(json.cropName).to.eql('Pusa Ruby Tomato');",
+              "});",
+              "pm.environment.set('cropId', json.id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{jwtToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"farmerId\": {{userId}},\n  \"cropName\": \"Pusa Ruby Tomato\",\n  \"cropType\": \"Tomato\",\n  \"fieldPlot\": \"Greenhouse Zone 4\",\n  \"areaHectares\": 3.2,\n  \"growthStage\": \"Fruiting\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/crops",
+          "host": [ "{{baseUrl}}" ],
+          "path": [ "api", "crops" ]
+        }
+      }
+    },
+    {
+      "name": "5. Submit Critical Crop Telemetry (Triggers Feign Irrigation + Email Alert)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 201 Created', function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Risk engine evaluates CRITICAL risk', function () {",
+              "    pm.expect(json.riskLevel).to.eql('CRITICAL');",
+              "    pm.expect(json.riskScore).to.be.at.least(75);",
+              "});",
+              "pm.test('Feign auto-irrigation triggered', function () {",
+              "    pm.expect(json.autoIrrigationTriggered).to.eql(true);",
+              "    pm.expect(json.irrigationScheduleId).to.be.a('number');",
+              "});",
+              "pm.test('Farmer alert email dispatched', function () {",
+              "    pm.expect(json.emailAlertSent).to.eql(true);",
+              "});",
+              "pm.environment.set('irrigationScheduleId', json.irrigationScheduleId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{jwtToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cropId\": {{cropId}},\n  \"soilMoisture\": 18.5,\n  \"temperature\": 39.2,\n  \"humidity\": 88.0,\n  \"soilPh\": 5.2,\n  \"leafWetness\": 85.0\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/crops/telemetry",
+          "host": [ "{{baseUrl}}" ],
+          "path": [ "api", "crops", "telemetry" ]
+        }
+      }
+    },
+    {
+      "name": "6. Send Manual Crop Advisory Email",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Advisory report targets farmer email', function () {",
+              "    pm.expect(json.recipientEmail).to.eql(pm.environment.get('farmerEmail'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{jwtToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"additionalNotes\": \"On-demand field inspection report requested during live demo.\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/crops/{{cropId}}/send-advisory",
+          "host": [ "{{baseUrl}}" ],
+          "path": [ "api", "crops", "{{cropId}}", "send-advisory" ]
+        }
+      }
+    },
+    {
+      "name": "7. View Auto-Created Irrigation Schedules",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Auto-created irrigation schedule exists for crop', function () {",
+              "    pm.expect(json).to.be.an('array').and.not.empty;",
+              "    pm.expect(json[0].triggerSource).to.eql('AUTO_DROUGHT');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{jwtToken}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/irrigation/schedules/crop/{{cropId}}",
+          "host": [ "{{baseUrl}}" ],
+          "path": [ "api", "irrigation", "schedules", "crop", "{{cropId}}" ]
+        }
+      }
+    },
+    {
+      "name": "8. View Risk Analytics",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.test('Analytics report summarizes crops and alerts', function () {",
+              "    pm.expect(json.totalCrops).to.be.at.least(1);",
+              "    pm.expect(json.criticalCount).to.be.at.least(1);",
+              "    pm.expect(json.autoIrrigationsTriggered).to.be.at.least(1);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{jwtToken}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/crops/analytics/risk",
+          "host": [ "{{baseUrl}}" ],
+          "path": [ "api", "crops", "analytics", "risk" ]
+        }
+      }
+    }
+  ]
+}

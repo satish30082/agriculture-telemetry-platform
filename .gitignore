@@ -1,0 +1,24 @@
+# Maven / Java
+target/
+!.mvn/wrapper/maven-wrapper.jar
+*.log
+*.class
+
+# Spring Tool Suite / Eclipse / IntelliJ
+.classpath
+.project
+.settings/
+.sts4-cache/
+.idea/
+*.iml
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+.terraform.lock.hcl
+
+# Environment / Secrets
+.env
+*.pem
